@@ -1,6 +1,6 @@
 // iban_blitz: bulk IBAN mod-97 validator for make.fun (Node.js 22, `node main.ts`).
 // One Buffer in, one pass over the bytes, one Buffer out. No strings, no BigInt,
-// no division in the hot loop: the remainder advances through a 98x256 table.
+// no division in the hot loop: the remainder advances through a 128x256 byte table.
 // Plain CommonJS on purpose: main.ts only requires this file, because Node's
 // type stripper costs CPU in proportion to the size of the .ts it is given.
 
@@ -17,10 +17,12 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 // ---- transition table: STEP[(r << 8) | byte] ----
 //   0..96  next remainder (digit: r*10+d, letter of either case: r*100+10..35)
 //   97     dead: any byte outside [0-9A-Za-z ] in the body; absorbing
-//   space  keeps the state; LF ends the line as EOL | state (> 255)
+//   space  keeps the state; LF ends the line as EOL | state (> 127)
+// Bytes, not shorts: half the table, and every state the loop indexes with is
+// < 128, so (r << 8) | byte always lands inside the 128 x 256 table.
 const DEAD = 97;
-const EOL = 256;
-const STEP = new Uint16Array(98 << 8).fill(DEAD);
+const EOL = 128;
+const STEP = new Uint8Array(128 << 8).fill(DEAD);
 for (let r = 0; r < 98; r++) {
   const row = r << 8;
   STEP[row | 32] = r;
@@ -80,7 +82,7 @@ function validate(buf, len, out) {
     }
     for (;;) {
       const s = STEP[(r << 8) | c];
-      if (s > 255) break;
+      if (s > 127) break;
       r = s;
       n += COUNTS[c];
       c = buf[i++];
