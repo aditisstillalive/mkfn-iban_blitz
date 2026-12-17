@@ -6,14 +6,8 @@
 
 // JIT tiering for a run that is one long hot loop on one CPU: compile the
 // on-stack replacement synchronously instead of interpreting while a background
-// thread compiles (both bill the same CPU). process.binding('v8') reaches the
-// same setFlagsFromString for ~0.2 ms; loading the node:v8 module costs ~2.6 ms.
-process.noDeprecation = true;
-try {
-  process.binding('v8').setFlagsFromString('--no-concurrent-osr');
-} catch {
-  process.getBuiltinModule('node:v8').setFlagsFromString('--no-concurrent-osr');
-}
+// thread compiles (both bill the same CPU).
+process.getBuiltinModule('node:v8').setFlagsFromString('--no-concurrent-osr');
 
 const fs = process.getBuiltinModule('node:fs');
 

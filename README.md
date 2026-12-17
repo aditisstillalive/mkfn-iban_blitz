@@ -22,9 +22,8 @@ wins are about what V8 does before and around the loop, not inside it:
   skips the stripper (CJS beat an ESM `import` by ~4 ms: the ESM loader costs more).
 - **Synchronous OSR.** The run is one hot loop on one CPU, so `validator.cjs` sets
   `--no-concurrent-osr`: TurboFan compiles the loop at once instead of the interpreter
-  grinding on while a background thread compiles on the same core (~4.5 ms). It goes
-  through `process.binding('v8')` (~0.2 ms) rather than loading `node:v8` (~2.6 ms),
-  falling back to the module if the binding is ever gone.
+  grinding on while a background thread compiles on the same core (~4.5 ms), set
+  through the standard `node:v8` module.
 - **Small graph.** `validate` has one table loop for both the body checksum and the
   skip to the end of a failed line, and one output site: TurboFan's compile went from
   ~10 ms to ~6 ms.
